@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초등학생 마트 계산 놀이</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 아이들에게 친숙한 폰트 (구글 폰트: Jua) -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #f0f9ff;
+            user-select: none; /* 드래그 방지 */
+        }
+        
+        /* 동전 디자인 */
+        .coin {
+            border-radius: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 2px 4px 6px rgba(0,0,0,0.3);
+            border: 4px solid #d1d5db;
+            background: linear-gradient(135deg, #f3f4f6, #9ca3af);
+            font-weight: bold;
+            color: #374151;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .coin:active {
+            transform: scale(0.95);
+            box-shadow: 1px 2px 3px rgba(0,0,0,0.3);
+        }
+
+        /* 100원 */
+        .coin-100 {
+            width: 70px;
+            height: 70px;
+            font-size: 1.2rem;
+        }
+        
+        /* 500원 (요청사항: 아주 크게) */
+        .coin-500 {
+            width: 120px; /* 일반 동전의 거의 2배 */
+            height: 120px;
+            font-size: 2rem;
+            z-index: 10;
+            border: 6px solid #cbd5e1;
+            background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+        }
+
+        /* 지폐 디자인 */
+        .bill {
+            width: 160px;
+            height: 80px;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 2px 4px 6px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.1s;
+            font-weight: bold;
+            color: white;
+            position: relative;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        .bill:active {
+            transform: scale(0.95);
+        }
+        .bill-1000 { background-color: #3b82f6; } /* 파란색 */
+        .bill-5000 { background-color: #f97316; } /* 주황색 */
+        .bill-10000 { background-color: #22c55e; } /* 초록색 */
+
+        /* 물건 카드 디자인 */
+        .item-card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+            cursor: pointer;
+            border: 4px solid transparent;
+        }
+        .item-card:hover {
+            transform: translateY(-5px);
+            border-color: #60a5fa;
+        }
+        .item-card:active {
+            transform: scale(0.95);
+        }
+
+        /* 애니메이션 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .shake-animation {
+            animation: shake 0.3s ease-in-out 3;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in {
+            animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-indigo-600 text-white p-4 text-center shadow-md shrink-0">
+        <h1 class="text-3xl font-bold">🛒 즐거운 마트 놀이</h1>
+        <p class="text-indigo-200 text-sm mt-1">물건을 담고 알맞은 돈을 내보세요!</p>
+    </header>
+
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- 왼쪽: 상품 진열대 -->
+        <section class="flex-1 bg-blue-50 p-4 overflow-y-auto">
+            <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b-2 border-blue-200 pb-2">1. 물건 고르기</h2>
+            <div class="grid grid-cols-2 lg:grid-cols-3 gap-4" id="store-shelf">
+                <!-- 자바스크립트로 상품이 여기에 추가됩니다 -->
+            </div>
+        </section>
+
+        <!-- 오른쪽: 계산대 (장바구니 + 지갑) -->
+        <section class="flex-1 bg-white p-4 flex flex-col shadow-xl z-10 border-l border-gray-200 overflow-y-auto">
+            
+            <!-- 영수증/장바구니 영역 -->
+            <div class="bg-gray-100 p-4 rounded-xl mb-4 border-2 border-dashed border-gray-300 flex-shrink-0">
+                <div class="flex justify-between items-end mb-2">
+                    <h2 class="text-xl font-bold text-gray-700">🧾 영수증 (장바구니)</h2>
+                    <button onclick="clearBasket()" class="text-sm bg-red-100 text-red-600 px-3 py-1 rounded-full hover:bg-red-200">비우기</button>
+                </div>
+                <ul id="basket-list" class="text-gray-600 text-lg mb-4 max-h-32 overflow-y-auto min-h-[50px]">
+                    <li class="text-gray-400 italic">물건을 담아주세요.</li>
+                </ul>
+                <div class="flex justify-between items-center text-2xl font-bold border-t-2 border-gray-300 pt-2">
+                    <span>내야 할 돈:</span>
+                    <span class="text-blue-600"><span id="total-price">0</span>원</span>
+                </div>
+            </div>
+
+            <!-- 지불 영역 -->
+            <div class="flex-1 flex flex-col">
+                <h2 class="text-xl font-bold text-gray-700 mb-2">2. 돈 내기</h2>
+                
+                <!-- 낸 돈 표시 -->
+                <div class="bg-yellow-50 border-2 border-yellow-400 p-4 rounded-xl text-center mb-4 relative">
+                    <p class="text-gray-600 mb-1">책상 위에 꺼낸 돈</p>
+                    <div class="text-4xl font-bold text-yellow-700">
+                        <span id="current-payment">0</span>원
+                    </div>
+                    <button onclick="resetPayment()" class="absolute top-2 right-2 text-gray-400 hover:text-red-500">❌ 취소</button>
+                </div>
+
+                <!-- 지갑 (돈 버튼들) -->
+                <div class="flex-1 bg-gray-100 rounded-xl p-4 overflow-y-auto">
+                    <!-- 동전 영역 -->
+                    <div class="flex justify-center items-end gap-6 mb-6">
+                        <div class="flex flex-col items-center">
+                            <button class="coin coin-100" onclick="addMoney(100)">100</button>
+                            <span class="text-sm mt-1 text-gray-500">백원</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <!-- 500원은 특별히 큼 -->
+                            <button class="coin coin-500 transform hover:scale-110 transition-transform" onclick="addMoney(500)">500</button>
+                            <span class="text-sm mt-1 text-gray-500 font-bold">오백원</span>
+                        </div>
+                    </div>
+
+                    <!-- 지폐 영역 -->
+                    <div class="flex flex-wrap justify-center gap-4">
+                        <button class="bill bill-1000" onclick="addMoney(1000)">
+                            <div class="text-xs opacity-70">BANK OF KOREA</div>
+                            <div class="text-2xl">1000</div>
+                        </button>
+                        <button class="bill bill-5000" onclick="addMoney(5000)">
+                            <div class="text-xs opacity-70">BANK OF KOREA</div>
+                            <div class="text-2xl">5000</div>
+                        </button>
+                        <button class="bill bill-10000" onclick="addMoney(10000)">
+                            <div class="text-xs opacity-70">BANK OF KOREA</div>
+                            <div class="text-2xl">10000</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 계산 버튼 -->
+                <button onclick="processPayment()" id="pay-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-2xl font-bold py-4 rounded-xl mt-4 shadow-lg transform transition active:scale-95">
+                    계산하기 ✅
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 알림 모달 -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl text-center max-w-sm mx-4 pop-in">
+            <div id="modal-icon" class="text-6xl mb-4">🎉</div>
+            <h3 id="modal-title" class="text-2xl font-bold mb-2">성공!</h3>
+            <p id="modal-message" class="text-gray-600 text-lg mb-6">메시지 내용</p>
+            <button onclick="closeModal()" class="bg-indigo-600 text-white px-6 py-2 rounded-lg text-xl font-bold hover:bg-indigo-700">확인</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 데이터 설정 ---
+        const items = [
+            { id: 1, name: "사과", price: 1000, emoji: "🍎", bg: "bg-red-50" },
+            { id: 2, name: "우유", price: 800, emoji: "🥛", bg: "bg-blue-50" },
+            { id: 3, name: "바나나", price: 1500, emoji: "🍌", bg: "bg-yellow-50" },
+            { id: 4, name: "빵", price: 1200, emoji: "🍞", bg: "bg-orange-50" },
+            { id: 5, name: "사탕", price: 300, emoji: "🍬", bg: "bg-pink-50" },
+            { id: 6, name: "아이스크림", price: 700, emoji: "🍦", bg: "bg-purple-50" }
+        ];
+
+        let basket = [];
+        let currentPayment = 0;
+
+        // --- 2. 초기화 및 렌더링 ---
+        function initStore() {
+            const shelf = document.getElementById('store-shelf');
+            shelf.innerHTML = '';
+            
+            items.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = `item-card ${item.bg} p-4 flex flex-col items-center justify-center h-48`;
+                itemEl.onclick = () => addToBasket(item);
+                itemEl.innerHTML = `
+                    <div class="text-6xl mb-2 drop-shadow-sm">${item.emoji}</div>
+                    <div class="text-xl font-bold text-gray-800">${item.name}</div>
+                    <div class="text-lg text-indigo-600 font-bold">${item.price}원</div>
+                    <div class="mt-2 text-sm bg-white px-3 py-1 rounded-full text-gray-500 shadow-sm">담기 +</div>
+                `;
+                shelf.appendChild(itemEl);
+            });
+        }
+
+        // --- 3. 장바구니 로직 ---
+        function addToBasket(item) {
+            basket.push(item);
+            updateBasketUI();
+            playEffect('pop');
+        }
+
+        function clearBasket() {
+            basket = [];
+            currentPayment = 0;
+            updateBasketUI();
+            updatePaymentUI();
+        }
+
+        function updateBasketUI() {
+            const listEl = document.getElementById('basket-list');
+            const totalEl = document.getElementById('total-price');
+            
+            if (basket.length === 0) {
+                listEl.innerHTML = '<li class="text-gray-400 italic">물건을 담아주세요.</li>';
+                totalEl.innerText = '0';
+                return;
+            }
+
+            let html = '';
+            let total = 0;
+            
+            basket.forEach((item, index) => {
+                total += item.price;
+                html += `
+                    <li class="flex justify-between items-center mb-1 pop-in">
+                        <span>${item.emoji} ${item.name}</span>
+                        <span class="font-bold">${item.price}원</span>
+                    </li>
+                `;
+            });
+
+            listEl.innerHTML = html;
+            totalEl.innerText = total.toLocaleString();
+            
+            // 스크롤을 항상 아래로
+            listEl.scrollTop = listEl.scrollHeight;
+        }
+
+        // --- 4. 돈 계산 로직 ---
+        function addMoney(amount) {
+            currentPayment += amount;
+            updatePaymentUI();
+            playEffect('coin');
+        }
+
+        function resetPayment() {
+            currentPayment = 0;
+            updatePaymentUI();
+        }
+
+        function updatePaymentUI() {
+            const payEl = document.getElementById('current-payment');
+            payEl.innerText = currentPayment.toLocaleString();
+            
+            // 시각적 피드백: 돈을 낼 때 숫자가 커지는 효과
+            payEl.parentElement.classList.remove('pop-in');
+            void payEl.parentElement.offsetWidth; // 리플로우 강제
+            payEl.parentElement.classList.add('pop-in');
+        }
+
+        // --- 5. 결제 및 TTS 로직 ---
+        function getTotalPrice() {
+            return basket.reduce((sum, item) => sum + item.price, 0);
+        }
+
+        function processPayment() {
+            const total = getTotalPrice();
+            const payBtn = document.getElementById('pay-btn');
+
+            if (total === 0) {
+                speak("장바구니가 비어있어요. 물건을 먼저 담아주세요.");
+                return;
+            }
+
+            if (currentPayment < total) {
+                // 돈 부족 상황
+                const missing = total - currentPayment;
+                speak("돈이 더 필요해요.");
+                
+                // 버튼 흔들기 효과
+                payBtn.classList.add('bg-red-500', 'shake-animation');
+                payBtn.innerText = "돈이 부족해요! ❌";
+                setTimeout(() => {
+                    payBtn.classList.remove('bg-red-500', 'shake-animation');
+                    payBtn.classList.add('bg-indigo-600');
+                    payBtn.innerText = "계산하기 ✅";
+                }, 1000);
+            } else {
+                // 결제 성공
+                const change = currentPayment - total;
+                let msg = "계산이 완료되었습니다!";
+                if (change > 0) {
+                    msg += ` 거스름돈은 ${change}원 입니다.`;
+                }
+                speak(msg);
+                showModal("계산 성공! 🎉", `물건 값: ${total}원<br>낸 돈: ${currentPayment}원<br><br><strong class="text-blue-600 text-2xl">거스름돈: ${change}원</strong>`);
+                
+                // 데이터 초기화 (모달 닫은 후 처리해도 되지만 여기서는 즉시)
+                basket = [];
+                currentPayment = 0;
+                updateBasketUI();
+                updatePaymentUI();
+            }
+        }
+
+        // --- 6. TTS (음성 합성) 및 효과 ---
+        function speak(text) {
+            if (!window.speechSynthesis) {
+                console.log("이 브라우저는 음성 합성을 지원하지 않습니다.");
+                return;
+            }
+            // 기존 음성 취소 (말 겹침 방지)
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ko-KR'; // 한국어 설정
+            utterance.rate = 1.0; // 속도 보통
+            utterance.pitch = 1.1; // 약간 높은 톤 (아이들에게 친근하게)
+            
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function playEffect(type) {
+            // 실제 사운드 파일 대신 시각적 효과 위주로 구현했지만,
+            // 확장성을 위해 함수 자리는 남겨둡니다.
+        }
+
+        // --- 7. 모달 제어 ---
+        function showModal(title, msg) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerHTML = msg;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        // 앱 시작
+        initStore();
+    </script>
+</body>
+</html>
